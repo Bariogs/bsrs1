@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance History</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .content-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #4a4a4a;
+            font-size: 2em;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        h1 i {
+            margin-right: 15px;
+            color: #667eea;
+        }
+        
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .attendance-table th, .attendance-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 0.95em;
+        }
+
+        .attendance-table th {
+            background-color: #f8f8f8;
+            color: #667eea;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .attendance-table tbody tr:hover {
+            background-color: #f4f4ff;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .status-accepted { background-color: #d4edda; color: #155724; }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-rejected { background-color: #f8d7da; color: #721c24; }
+        
+        .image-cell img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .image-cell img:hover {
+            transform: scale(1.05);
+        }
+        
+        .no-image {
+            color: #999;
+            font-style: italic;
+        }
+        
+        .btn-danger {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: background-color 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-danger:hover {
+            background-color: #e55a5a;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        
+        .back-link a:hover {
+            opacity: 1;
+        }
+        
+        /* Specific styles for Admin view */
+        .admin-view .attendance-table td {
+            vertical-align: top;
+        }
+        .admin-view .attendance-table th:last-child,
+        .admin-view .attendance-table td:last-child {
+            width: 100px; /* For the delete button column */
+            text-align: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        .empty-state i {
+            font-size: 3em;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        
+        <div id="statusAlerts">
+            </div>
+
+        <div class="content-box">
+            <h1 id="pageTitle"><i class="fas fa-history"></i> Attendance History</h1>
+            <div id="attendanceTableContainer" class="table-responsive">
+                </div>
+            
+            <div id="emptyState" class="empty-state hidden">
+                <i class="fas fa-database"></i>
+                <p>No attendance records found.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="back-link">
+        <a href="student_dashboard.html" id="backLink">← Back to Dashboard</a>
+    </div>
+
+    <script>
+        // ===============================================
+        // UTILITY FUNCTIONS & AUTHENTICATION
+        // ===============================================
+        let currentUser = null;
+        let isAdmin = false;
+
+        function checkAuthentication() {
+            currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            if (!currentUser) {
+                window.location.href = 'login.html';
+                return false;
+            }
+            
+            isAdmin = currentUser.isAdmin;
+            
+            // Adjust back link and title for admin
+            const backLink = document.getElementById('backLink');
+            if (isAdmin) {
+                document.getElementById('pageTitle').innerHTML = '<i class="fas fa-history"></i> All Accepted Attendance Records';
+                backLink.href = 'admin_dashboard.html';
+                document.body.classList.add('admin-view');
+            } else {
+                backLink.href = 'student_dashboard.html';
+            }
+            
+            return true;
+        }
+
+        function displayAlert(message, type) {
+            const container = document.getElementById('statusAlerts');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => { container.innerHTML = ''; }, 5000);
+        }
+        
+        // ===============================================
+        // CORE LOGIC
+        // ===============================================
+
+        function getAttendanceRecords() {
+            const requests = JSON.parse(localStorage.getItem('attendanceRequests')) || [];
+            
+            let records;
+
+            if (isAdmin) {
+                // Admin sees all accepted records
+                records = requests.filter(r => r.status === 'accepted');
+            } else {
+                // Student sees their accepted/rejected/pending records
+                records = requests.filter(r => r.user_id === currentUser.id);
+            }
+
+            // Sort by date/time descending
+            records.sort((a, b) => new Date(b.date_time) - new Date(a.date_time));
+            
+            return records;
+        }
+
+        function renderTable(records) {
+            const container = document.getElementById('attendanceTableContainer');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (records.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            let tableHTML = `
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            ${isAdmin ? '<th>Student Name</th><th>Student ID</th>' : ''}
+                            <th>Date & Time</th>
+                            <th>Status</th>
+                            <th>Location/Address</th>
+                            <th>Photo</th>
+                            ${isAdmin ? '<th>Actions</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            records.forEach(record => {
+                const statusClass = `status-${record.status}`;
+                const statusText = record.status === 'rejected' && record.rejection_reason ? 
+                                   `${record.status} <i class="fas fa-info-circle" title="Reason: ${record.rejection_reason}"></i>` : 
+                                   record.status;
+
+                tableHTML += `
+                    <tr>
+                        ${isAdmin ? `<td>${record.student_name}</td><td>${record.student_id}</td>` : ''}
+                        <td>${new Date(record.date_time).toLocaleString()}</td>
+                        <td>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                        </td>
+                        <td>
+                            Lat: ${record.latitude}, Lon: ${record.longitude}<br>
+                            <small>${record.exact_address}</small>
+                        </td>
+                        <td class="image-cell">
+                            ${record.image_data ? 
+                                `<img src="${record.image_data}" 
+                                      alt="Attendance Photo" 
+                                      onclick="window.open('${record.image_data}', '_blank')" 
+                                      title="Click to view full size">` 
+                                : '<span class="no-image">No image</span>'}
+                        </td>
+                        ${isAdmin ? `
+                            <td>
+                                <button type="button" 
+                                        onclick="handleDelete(${record.id}, '${record.student_name}', '${record.date_time}')"
+                                        class="btn-danger">
+                                    🗑️ Delete
+                                </button>
+                            </td>
+                        ` : ''}
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            container.innerHTML = tableHTML;
+        }
+
+        // ===============================================
+        // ADMIN DELETE FUNCTIONALITY (Simulated)
+        // ===============================================
+        function handleDelete(id, name, date_time) {
+            if (!isAdmin) return; // Safety check
+            
+            if (!confirm(`⚠️ Are you sure you want to permanently delete this ACCEPTED attendance record?\n\nStudent: ${name}\nDate: ${new Date(date_time).toLocaleString()}\n\nThis action cannot be undone.`)) {
+                return;
+            }
+
+            let requests = JSON.parse(localStorage.getItem('attendanceRequests')) || [];
+            
+            // Find and ensure we only delete if it is 'accepted' to match PHP logic
+            const indexToDelete = requests.findIndex(r => r.id === id && r.status === 'accepted');
+
+            if (indexToDelete > -1) {
+                requests.splice(indexToDelete, 1);
+                localStorage.setItem('attendanceRequests', JSON.stringify(requests));
+                
+                displayAlert(`Attendance record (ID: ${id}) for ${name} has been successfully deleted.`, 'success');
+                
+                // Re-render the table
+                renderTable(getAttendanceRecords());
+            } else {
+                alert('Error: Record not found or is not an accepted record.');
+            }
+        }
+
+        // ===============================================
+        // INITIALIZATION
+        // ===============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (checkAuthentication()) {
+                // Check URL for deletion status
+                const urlParams = new URLSearchParams(window.location.search);
+                if (urlParams.get('status') === 'deleted') {
+                    displayAlert('Attendance record successfully deleted.', 'success');
+                }
+                
+                renderTable(getAttendanceRecords());
+            }
+        });
+    </script>
+</body>
+</html>

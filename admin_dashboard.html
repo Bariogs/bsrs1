@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-content h1 {
+            color: #4a4a4a;
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        .header-content p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .logout-btn {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .logout-btn:hover {
+            background-color: #e55a5a;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #667eea;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-icon {
+            font-size: 1.2em;
+            margin-right: 10px;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+            flex-grow: 1;
+            padding: 0 10px;
+            border-right: 1px solid #eee;
+        }
+        
+        .stat-box:last-child {
+            border-right: none;
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #2ecc71; /* Accent color for numbers */
+        }
+        
+        .stat-box:nth-child(1) .stat-number {
+            color: #ffc107; /* Yellow for pending */
+        }
+
+        .stat-label {
+            color: #999;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            text-align: center;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .card .btn:hover {
+            background-color: #2980b9;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-user-shield" style="color:#667eea;"></i> Admin Dashboard</h1>
+                <p>Welcome, Administrator. Overview of the BSRS attendance system.</p>
+            </div>
+            <a href="index.html" class="logout-btn" onclick="handleLogout(event)">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h2><span class="card-icon">📋</span> Attendance Management</h2>
+                <p>Review and approve student attendance requests, monitor attendance records, and generate reports.</p>
+                
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-number" id="pendingCount">0</div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-number" id="acceptedCount">0</div>
+                        <div class="stat-label">Accepted</div>
+                    </div>
+                </div>
+                
+                <a href="admin_student_attendance.html" class="btn">
+                    <i class="fas fa-eye"></i> View Student Attendance Requests
+                </a>
+            </div>
+
+            <div class="card">
+                <h2><span class="card-icon">📊</span> All History</h2>
+                <p>View all accepted attendance records for historical overview and data management.</p>
+                
+                <div class="stats">
+                    <div class="stat-box" style="border-right: none;">
+                        <div class="stat-number" id="totalRecords">0</div>
+                        <div class="stat-label">Total Records</div>
+                    </div>
+                </div>
+                
+                <a href="attendance_history.html" class="btn">
+                    <i class="fas fa-chart-bar"></i> View Full Attendance History
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===============================================
+        // UTILITY FUNCTIONS & AUTHENTICATION
+        // ===============================================
+        function checkAuthentication() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            
+            if (!currentUser || !currentUser.isAdmin) {
+                // If not logged in or is not an admin, redirect to login
+                localStorage.removeItem('currentUser');
+                window.location.href = 'login.html';
+                return false;
+            }
+            return true;
+        }
+
+        function handleLogout(event) {
+            event.preventDefault();
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        }
+
+        // ===============================================
+        // STATS CALCULATION
+        // ===============================================
+        function loadDashboardStats() {
+            const requests = JSON.parse(localStorage.getItem('attendanceRequests')) || [];
+
+            const pendingCount = requests.filter(r => r.status === 'pending').length;
+            const acceptedCount = requests.filter(r => r.status === 'accepted').length;
+            const totalRecords = requests.length;
+
+            document.getElementById('pendingCount').textContent = pendingCount;
+            document.getElementById('acceptedCount').textContent = acceptedCount;
+            document.getElementById('totalRecords').textContent = acceptedCount; // Total accepted for history
+        }
+
+        // ===============================================
+        // INITIALIZATION
+        // ===============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (checkAuthentication()) {
+                loadDashboardStats();
+            }
+        });
+    </script>
+</body>
+</html>

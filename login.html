@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login / Sign Up</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            transition: all 0.5s ease-in-out;
+            position: relative;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-login {
+            background-color: #667eea;
+        }
+
+        .btn-login:hover {
+            background-color: #556be0;
+        }
+
+        .btn-signup {
+            background-color: #2ecc71;
+        }
+
+        .btn-signup:hover {
+            background-color: #27ae60;
+        }
+
+        .toggle-text {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.95em;
+            color: #666;
+        }
+
+        .toggle-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .toggle-link:hover {
+            text-decoration: underline;
+        }
+        
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: 500;
+            text-align: center;
+        }
+        
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .back-link {
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            opacity: 0.9;
+            transition: opacity 0.3s;
+        }
+        
+        .back-link a:hover {
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        
+        <div id="alert-container">
+            </div>
+
+        <div id="loginForm">
+            <h2>Student / Admin Login</h2>
+            
+            <form id="loginFormElement" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login_email" class="form-label">Email Address</label>
+                    <input type="email" id="login_email" name="email" class="form-input" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login_password" class="form-label">Password</label>
+                    <input type="password" id="login_password" name="password" class="form-input" placeholder="Enter your password" required>
+                </div>
+
+                <button type="submit" name="login" class="btn btn-login">
+                    <i class="fas fa-sign-in-alt"></i> Log In
+                </button>
+            </form>
+
+            <div class="toggle-text">
+                Don't have an account? <a href="#" class="toggle-link" onclick="toggleForms('signup'); return false;">Sign Up here</a>
+            </div>
+        </div>
+
+        <div id="signupForm" class="hidden">
+            <h2>Create New Account</h2>
+            
+            <form id="signupFormElement" onsubmit="handleSignup(event)">
+                <p style="text-align: center; margin-bottom: 20px; color: #888; font-size: 0.9em;">
+                    This section is for students only.
+                </p>
+
+                <div class="form-group">
+                    <label for="signup_name" class="form-label">Full Name</label>
+                    <input type="text" id="signup_name" name="name" class="form-input" placeholder="Juan Dela Cruz" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signup_student_id" class="form-label">Student ID</label>
+                    <input type="text" id="signup_student_id" name="student_id" class="form-input" placeholder="COL-1234567" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signup_email" class="form-label">Email Address</label>
+                    <input type="email" id="signup_email" name="email" class="form-input" placeholder="Enter your email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signup_school" class="form-label">School/Course</label>
+                    <input type="text" id="signup_school" name="school" class="form-input" placeholder="College of Science and Tech" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signup_address" class="form-label">Address</label>
+                    <input type="text" id="signup_address" name="address" class="form-input" placeholder="Current Home Address" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signup_phone" class="form-label">Phone Number</label>
+                    <input type="tel" id="signup_phone" name="phone" class="form-input" placeholder="09xxxxxxxxx" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="signup_password" class="form-label">Password</label>
+                    <input 
+                        type="password" 
+                        id="signup_password" 
+                        name="password" 
+                        class="form-input"
+                        placeholder="Create a strong password" 
+                        required
+                    >
+                </div>
+
+                <button type="submit" name="signup" class="btn btn-signup">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </form>
+
+            <div class="toggle-text">
+                Already have an account? <a href="#" class="toggle-link" onclick="toggleForms('login'); return false;">Login here</a>
+            </div>
+        </div>
+        
+        <div class="back-link">
+            <a href="index.html"><i class="fas fa-arrow-left"></i> Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_EMAIL = 'admin123@gmail.com';
+        const ADMIN_PASS = '12345678910'; 
+
+        // ===============================================
+        // INITIAL DATA SEEDING (Simulates a database)
+        // ===============================================
+        function initLocalStorage() {
+            // Initialize users array if it doesn't exist
+            if (!localStorage.getItem('users')) {
+                const initialUsers = [
+                    // Admin User
+                    { 
+                        id: 1, 
+                        name: 'Admin User', 
+                        student_id: 'ADMIN', 
+                        email: ADMIN_EMAIL, 
+                        password: ADMIN_PASS, // NOTE: Storing plain text in localStorage is INSECURE but for simulation, it's fine.
+                        school: 'BSRS Admin', 
+                        address: 'Admin Office', 
+                        phone: '09123456789', 
+                        isAdmin: true 
+                    },
+                    // Sample Student User
+                    { 
+                        id: 2, 
+                        name: 'Joguar Dela Cruz', 
+                        student_id: 'COL-12345', 
+                        email: 'joguar@gmail.com', 
+                        password: 'password123', // Sample student password
+                        school: 'BSIT - 4A', 
+                        address: 'Nangca, Zamboanga Del Norte', 
+                        phone: '09876543211', 
+                        isAdmin: false 
+                    }
+                ];
+                localStorage.setItem('users', JSON.stringify(initialUsers));
+            }
+
+            // Initialize attendance requests if it doesn't exist
+            if (!localStorage.getItem('attendanceRequests')) {
+                const initialRequests = [
+                    { 
+                        id: 101, 
+                        user_id: 2, 
+                        student_name: 'Joguar Dela Cruz',
+                        student_id: 'COL-12345',
+                        date_time: '2025-10-25 08:00:00', 
+                        latitude: '8.4605', 
+                        longitude: '124.6366', 
+                        exact_address: 'Cagayan de Oro City Hall', 
+                        image_data: 'data:image/png;base64,iVBORw0KGg...', // Placeholder
+                        status: 'pending', // pending, accepted, rejected
+                        rejection_reason: null
+                    },
+                    { 
+                        id: 102, 
+                        user_id: 2, 
+                        student_name: 'Joguar Dela Cruz',
+                        student_id: 'COL-12345',
+                        date_time: '2025-10-24 13:30:00', 
+                        latitude: '8.4600', 
+                        longitude: '124.6360', 
+                        exact_address: 'Near Divisoria, CDO', 
+                        image_data: 'data:image/png;base64,iVBORw0Ggo...', // Placeholder
+                        status: 'accepted',
+                        rejection_reason: null
+                    }
+                ];
+                localStorage.setItem('attendanceRequests', JSON.stringify(initialRequests));
+            }
+
+            // Check for signup status from URL query parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('status') === 'success') {
+                displayAlert('Account created successfully! You can now log in.', 'success');
+            }
+            if (urlParams.get('show') === 'signup') {
+                toggleForms('signup');
+            }
+        }
+        
+        // ===============================================
+        // UI FUNCTIONS
+        // ===============================================
+
+        function toggleForms(formToShow) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            
+            if (formToShow === 'signup') {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+            } else {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+            }
+            document.getElementById('alert-container').innerHTML = ''; // Clear alerts on toggle
+        }
+
+        function displayAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        // ===============================================
+        // LOGIN FUNCTIONALITY
+        // ===============================================
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('login_email').value.trim();
+            const password = document.getElementById('login_password').value;
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+
+            // 1. ADMIN LOGIN CHECK
+            if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+                const adminUser = users.find(u => u.isAdmin);
+                
+                localStorage.setItem('currentUser', JSON.stringify({
+                    id: adminUser.id, 
+                    email: adminUser.email, 
+                    isAdmin: true,
+                    name: adminUser.name
+                }));
+                window.location.href = 'admin_dashboard.html';
+                return;
+            }
+
+            // 2. STUDENT LOGIN CHECK (Simulated DB lookup)
+            const studentUser = users.find(u => u.email === email && u.password === password && !u.isAdmin);
+            
+            if (studentUser) {
+                localStorage.setItem('currentUser', JSON.stringify({
+                    id: studentUser.id, 
+                    email: studentUser.email, 
+                    isAdmin: false,
+                    name: studentUser.name
+                }));
+                window.location.href = 'student_dashboard.html';
+                return;
+            }
+
+            // Failed Login
+            displayAlert('Invalid email or password.', 'error');
+        }
+
+        // ===============================================
+        // SIGNUP FUNCTIONALITY
+        // ===============================================
+        function handleSignup(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('signup_name').value.trim();
+            const student_id = document.getElementById('signup_student_id').value.trim();
+            const email = document.getElementById('signup_email').value.trim();
+            const school = document.getElementById('signup_school').value.trim();
+            const address = document.getElementById('signup_address').value.trim();
+            const phone = document.getElementById('signup_phone').value.trim();
+            const password = document.getElementById('signup_password').value;
+            
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+
+            // Check for existing user (Email or Student ID)
+            if (users.some(u => u.email === email)) {
+                displayAlert('Sign up failed: Email is already registered.', 'error');
+                return;
+            }
+            if (users.some(u => u.student_id === student_id)) {
+                displayAlert('Sign up failed: Student ID is already registered.', 'error');
+                return;
+            }
+
+            // Create new user object (Simulated ID generation)
+            const newId = users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1;
+
+            const newUser = {
+                id: newId,
+                name,
+                student_id,
+                email,
+                password, // Storing plain password for simplicity in localStorage
+                school,
+                address,
+                phone,
+                isAdmin: false
+            };
+
+            // Save to localStorage
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+
+            // Redirect to login with success status
+            window.location.href = 'login.html?status=success';
+        }
+
+        // Initialize Local Storage and check for status on load
+        document.addEventListener('DOMContentLoaded', initLocalStorage);
+
+    </script>
+</body>
+</html>

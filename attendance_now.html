@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #4a4a4a;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .video-box {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            background: #222;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #videoElement, #canvasElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        
+        #canvasElement {
+            display: none; /* Hide canvas until picture is taken */
+        }
+        
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .status-message.info {
+            background-color: #eaf2ff;
+            color: #3b82f6;
+        }
+
+        .status-message.error {
+            background-color: #ffe5e5;
+            color: #ef4444;
+        }
+        
+        .status-message.ready {
+            background-color: #dcfce7;
+            color: #10b981;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-take {
+            background-color: #f97316;
+        }
+
+        .btn-take:hover:not(:disabled) {
+            background-color: #ea580c;
+        }
+        
+        .btn-submit {
+            background-color: #667eea;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background-color: #556be0;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .details-box {
+            border-top: 2px solid #eee;
+            padding-top: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .detail-item {
+            margin-bottom: 10px;
+        }
+
+        .detail-item strong {
+            display: inline-block;
+            width: 120px;
+            color: #555;
+            font-size: 0.95em;
+        }
+
+        .detail-item span {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .back-link a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        
+        .back-link a:hover {
+            opacity: 1;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-camera"></i> Attendance Now</h1>
+        
+        <div class="video-box">
+            <video id="videoElement" autoplay></video>
+            <canvas id="canvasElement"></canvas>
+        </div>
+
+        <div id="status" class="status-message info">
+            <i class="fas fa-spinner fa-spin"></i> Initializing camera and capturing location...
+        </div>
+
+        <button id="takePictureBtn" class="btn btn-take" disabled>
+            <i class="fas fa-camera"></i> Take Picture
+        </button>
+
+        <form id="attendanceForm" onsubmit="handleSubmit(event)">
+            <input type="hidden" id="imageDataField" name="image_data">
+            <input type="hidden" id="latitudeField" name="latitude">
+            <input type="hidden" id="longitudeField" name="longitude">
+            <input type="hidden" id="dateTimeField" name="date_time">
+
+            <div id="detailsBox" class="details-box">
+                <div class="detail-item">
+                    <strong>Date & Time:</strong>
+                    <span id="displayDateTime">N/A</span>
+                </div>
+                <div class="detail-item">
+                    <strong>Coordinates:</strong>
+                    <span id="displayCoordinates">N/A</span>
+                </div>
+                <div class="detail-item">
+                    <strong>Approx. Address:</strong>
+                    <span id="displayAddress">Loading Reverse Geocode...</span>
+                </div>
+            </div>
+
+            <button type="submit" id="submitAttendanceBtn" class="btn btn-submit" disabled>
+                <i class="fas fa-upload"></i> Submit Attendance Request
+            </button>
+        </form>
+    </div>
+
+    <div class="back-link">
+        <a href="student_dashboard.html">← Back to Dashboard</a>
+    </div>
+
+    <script>
+        // ===============================================
+        // INITIAL SETUP & AUTHENTICATION
+        // ===============================================
+        let stream = null;
+        let locationCaptured = false;
+        let photoTaken = false;
+        let currentLatitude = null;
+        let currentLongitude = null;
+        let currentAddress = 'Address lookup required.';
+        let studentData = null;
+
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const takeButton = document.getElementById('takePictureBtn');
+        const submitButton = document.getElementById('submitAttendanceBtn');
+        const displayDateTime = document.getElementById('displayDateTime');
+        const detailsBox = document.getElementById('detailsBox');
+
+        function updateStatus(message, type = 'info') {
+            const statusElement = document.getElementById('status');
+            statusElement.innerHTML = message;
+            statusElement.className = `status-message ${type}`;
+        }
+
+        function formatDateTime(date) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        function checkAuthentication() {
+            const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (!currentUser || currentUser.isAdmin) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'login.html';
+                return null;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            studentData = users.find(u => u.id === currentUser.id);
+            
+            if (!studentData) {
+                alert('User data error. Please log in again.');
+                localStorage.removeItem('currentUser');
+                window.location.href = 'login.html';
+                return null;
+            }
+            return studentData;
+        }
+
+        // ===============================================
+        // GEOLOCATION (Simulated/Actual)
+        // ===============================================
+        function getLocation() {
+            if (!navigator.geolocation) {
+                updateStatus('Geolocation is not supported by your browser.', 'error');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLatitude = position.coords.latitude.toFixed(6);
+                    currentLongitude = position.coords.longitude.toFixed(6);
+                    
+                    document.getElementById('displayCoordinates').textContent = `${currentLatitude}, ${currentLongitude}`;
+                    locationCaptured = true;
+                    
+                    // Reverse geocoding (SIMULATED FOR STATIC HTML)
+                    // Since we can't use PHP/server-side lookup, we will use a static address or a simple simulator.
+                    currentAddress = `(Simulated Address) Near Lat: ${currentLatitude}`;
+                    document.getElementById('displayAddress').textContent = currentAddress;
+
+                    updateStatus('Location captured. Camera ready.', 'info');
+                    takeButton.disabled = false;
+                    startCamera();
+                },
+                (error) => {
+                    updateStatus(`Location error: ${error.message}. Cannot proceed.`, 'error');
+                    console.error("Geolocation Error:", error);
+                },
+                { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+            );
+        }
+
+        // ===============================================
+        // CAMERA HANDLING
+        // ===============================================
+        function startCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateStatus('Camera is not supported by your browser.', 'error');
+                return;
+            }
+            
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+                .then(function(videoStream) {
+                    stream = videoStream;
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                })
+                .catch(function(err) {
+                    updateStatus(`Camera access denied. Please allow access. (${err.name})`, 'error');
+                    takeButton.disabled = true;
+                });
+        }
+        
+        takeButton.addEventListener('click', () => {
+            if (!locationCaptured) {
+                updateStatus('Please wait for location to be captured.', 'error');
+                return;
+            }
+            
+            // Image capture logic 
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageDataURL = canvas.toDataURL('image/png');
+            document.getElementById('imageDataField').value = imageDataURL;
+            photoTaken = true;
+            
+            updateStatus('Picture captured! Review and submit.', 'ready');
+
+            // Display the current local time/date
+            const now = new Date();
+            const serverDateTimeFormat = now.toISOString().slice(0, 19).replace('T', ' '); // YYYY-MM-DD HH:MM:SS format
+            
+            displayDateTime.textContent = formatDateTime(now);
+            document.getElementById('dateTimeField').value = serverDateTimeFormat;
+            
+            // Show the details box
+            detailsBox.style.display = 'block';
+
+            // Stop the camera stream after taking the picture
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null; 
+            }
+
+            submitButton.disabled = false;
+            
+            // Hide video and show captured image
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            
+            // Hide take picture button
+            takeButton.style.display = 'none';
+        });
+
+        // ===============================================
+        // SUBMISSION LOGIC
+        // ===============================================
+        function handleSubmit(event) {
+            event.preventDefault();
+            
+            if (!locationCaptured || !photoTaken || !studentData) {
+                updateStatus('System error: Required data is missing. Please refresh.', 'error');
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+            const imageData = document.getElementById('imageDataField').value;
+            const dateTime = document.getElementById('dateTimeField').value;
+
+            const newAttendance = {
+                // Simulating database ID
+                id: Date.now(), 
+                user_id: studentData.id, 
+                student_name: studentData.name,
+                student_id: studentData.student_id,
+                date_time: dateTime,
+                latitude: currentLatitude,
+                longitude: currentLongitude,
+                exact_address: currentAddress,
+                image_data: imageData,
+                status: 'pending', 
+                rejection_reason: null
+            };
+
+            // Get current requests and add the new one
+            const requests = JSON.parse(localStorage.getItem('attendanceRequests')) || [];
+            requests.push(newAttendance);
+            localStorage.setItem('attendanceRequests', JSON.stringify(requests));
+            
+            updateStatus('Attendance submitted successfully! Redirecting...', 'ready');
+            
+            setTimeout(() => {
+                // Redirect back to student dashboard after submission
+                window.location.href = 'student_dashboard.html?status=submitted';
+            }, 1500);
+        }
+
+        // ===============================================
+        // INITIALIZATION
+        // ===============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            if (checkAuthentication()) {
+                getLocation();
+            }
+        });
+    </script>
+</body>
+</html>
